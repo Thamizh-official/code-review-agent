@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Autonomous LLM Code Review Agent</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- CSS Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+  <!-- FontAwesome Icons -->
+  <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div class="app-container">
+    
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="logo-icon">🤖</div>
+        <div class="logo-text">
+          <h2>Antigravity</h2>
+          <span>CODE REVIEW AGENT</span>
+        </div>
+      </div>
+      
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-target="workspace"><i class="fas fa-terminal"></i> Review Workspace</button>
+        <button class="nav-item" data-target="docs"><i class="fas fa-book"></i> Documentation</button>
+      </nav>
+
+      <div class="sidebar-section">
+        <h3><i class="fas fa-cog"></i> Settings</h3>
+        
+        <div class="form-group">
+          <label for="gemini-key">Gemini API Key</label>
+          <input type="password" id="gemini-key" placeholder="Enter API Key for live reviews..." />
+          <span class="help-text">Leave blank to use Demo Mode.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="github-token">GitHub Token (Optional)</label>
+          <input type="password" id="github-token" placeholder="For private repos / rate-limits" />
+        </div>
+      </div>
+
+      <div class="sidebar-section demos-section">
+        <h3><i class="fas fa-play"></i> Run Pre-loaded Demos</h3>
+        <button id="btn-demo-py" class="btn btn-secondary btn-demo"><i class="fab fa-python"></i> Buggy Python Demo</button>
+        <button id="btn-demo-java" class="btn btn-secondary btn-demo"><i class="fab fa-java"></i> Buggy Java Demo</button>
+      </div>
+
+      <div class="sidebar-footer">
+        <p>V1.0.0 &copy; 2026</p>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-content" id="panel-workspace">
+      
+      <!-- Top Action Bar -->
+      <section class="action-bar card">
+        <div class="tab-control">
+          <button class="tab-btn active" data-tab="tab-repo"><i class="fas fa-code-branch"></i> Scan GitHub Repository</button>
+          <button class="tab-btn" data-tab="tab-paste"><i class="fas fa-edit"></i> Paste Code Snippet</button>
+        </div>
+
+        <!-- GitHub Repo Form -->
+        <div class="tab-content active" id="tab-repo">
+          <div class="search-box">
+            <div class="input-wrapper">
+              <i class="fab fa-github input-icon"></i>
+              <input type="text" id="repo-url" placeholder="https://github.com/username/repository" />
+            </div>
+            <button id="btn-scan-repo" class="btn btn-primary"><i class="fas fa-search"></i> Run Agent Scan</button>
+          </div>
+        </div>
+
+        <!-- Paste Code Form -->
+        <div class="tab-content" id="tab-paste">
+          <div class="paste-controls">
+            <div class="select-wrapper">
+              <select id="paste-lang">
+                <option value="python">Python</option>
+                <option value="java">Java</option>
+                <option value="javascript">JavaScript</option>
+              </select>
+            </div>
+            <div class="input-wrapper-filename">
+              <input type="text" id="paste-filename" placeholder="filename.py" />
+            </div>
+            <button id="btn-scan-code" class="btn btn-primary"><i class="fas fa-play-circle"></i> Analyze Code</button>
+          </div>
+          <textarea id="paste-textarea" placeholder="Paste your Java, Python or JavaScript code here..."></textarea>
+        </div>
+      </section>
+
+      <!-- Multi-Agent Simulation Logs Panel -->
+      <section id="agent-console" class="card terminal-card hidden">
+        <div class="terminal-header">
+          <div class="terminal-dots">
+            <span class="dot red"></span>
+            <span class="dot yellow"></span>
+            <span class="dot green"></span>
+          </div>
+          <div class="terminal-title">LangGraph Agent Simulation Pipeline</div>
+          <div class="terminal-status"><span class="pulse-indicator"></span> Running</div>
+        </div>
+        <div class="terminal-body" id="agent-log-container">
+          <!-- Live log lines will be inserted here -->
+        </div>
+      </section>
+
+      <!-- Dashboard Results Panel -->
+      <section id="dashboard-results" class="dashboard-grid hidden">
+        
+        <!-- Score Card -->
+        <div class="card status-card">
+          <h3>Repository Health</h3>
+          <div class="gauge-container">
+            <svg viewBox="0 0 100 100" class="gauge">
+              <circle cx="50" cy="50" r="40" class="gauge-bg" />
+              <circle cx="50" cy="50" r="40" class="gauge-progress" id="gauge-progress" />
+              <text x="50" y="55" class="gauge-text" id="gauge-score-value">0%</text>
+            </svg>
+          </div>
+          <p class="gauge-label" id="health-message">Scanning complete</p>
+        </div>
+
+        <!-- Metrics Count -->
+        <div class="card metrics-card">
+          <h3>Issue Summary</h3>
+          <div class="metrics-grid">
+            <div class="metric-item critical">
+              <span class="metric-number" id="metric-critical">0</span>
+              <span class="metric-name">Critical Bugs</span>
+            </div>
+            <div class="metric-item warning">
+              <span class="metric-number" id="metric-warning">0</span>
+              <span class="metric-name">Warnings</span>
+            </div>
+            <div class="metric-item info">
+              <span class="metric-number" id="metric-info">0</span>
+              <span class="metric-name">Clean Code Tips</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Main Workspace split -->
+        <div class="workspace-split">
+          
+          <!-- File Explorer Sidebar -->
+          <div class="card file-explorer-card">
+            <h3>Files Scanned</h3>
+            <ul class="file-list" id="explorer-file-list">
+              <!-- Files list injected here -->
+            </ul>
+          </div>
+
+          <!-- Code View and Annotations -->
+          <div class="card code-viewer-card">
+            <div class="code-viewer-header">
+              <span id="current-filename"><i class="fas fa-file-code"></i> select_a_file.py</span>
+              <span class="badge" id="current-file-badge">0 Issues</span>
+            </div>
+            <div class="editor-workspace">
+              <!-- Code with Line Numbers and inline reviews -->
+              <div class="editor-container" id="editor-container">
+                <div class="empty-editor-message">
+                  <i class="fas fa-terminal"></i>
+                  <p>Run a scan or click a pre-loaded demo to review code.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- Documentation Section -->
+    <main class="main-content hidden" id="panel-docs">
+      <section class="card docs-card">
+        <h1>Autonomous LLM Code Review Agent</h1>
+        <p class="lead">An agentic system built to automate the code review process on GitHub and locally.</p>
+        
+        <h2>How the Multi-Agent System Works</h2>
+        <p>This application simulates a pipeline of LLM agents designed using <strong>LangGraph</strong>. Instead of asking an LLM to review a file in one prompt, the task is split among five collaborative agents:</p>
+        
+        <div class="agent-grid">
+          <div class="agent-doc-card">
+            <h4>1. Parser Agent (<code>ParserAgent</code>)</h4>
+            <p>Indexes directory tree, checks import statements, and reads file code context into clean state buffers.</p>
+          </div>
+          <div class="agent-doc-card">
+            <h4>2. Vulnerability Scanner (<code>SecurityAgent</code>)</h4>
+            <p>Scans the codebase for hardcoded passwords, SQL injection points, and weak cryptographic algorithms.</p>
+          </div>
+          <div class="agent-doc-card">
+            <h4>3. Bug Hunter (<code>BugFinderAgent</code>)</h4>
+            <p>Performs code logic audits to find Null Pointer risks, resource leaks, and unhandled division by zero faults.</p>
+          </div>
+          <div class="agent-doc-card">
+            <h4>4. Quality Auditor (<code>QAAgent</code>)</h4>
+            <p>Validates suggested changes, creates side-by-side git-like code diffs, and verifies code correctness.</p>
+          </div>
+          <div class="agent-doc-card">
+            <h4>5. Coordinate Agent (<code>ReviewerAgent</code>)</h4>
+            <p>Consolidates all comments, runs final formatting, calculates health scores, and writes comments back to GitHub/UI.</p>
+          </div>
+        </div>
+
+        <h2>Environment Configuration</h2>
+        <p>To run real reviews locally, configure a <code>.env</code> file in the project folder:</p>
+        <pre><code>PORT=3000
+GEMINI_API_KEY=your_gemini_api_key_here</code></pre>
+        
+        <button class="btn btn-primary" onclick="document.querySelector('[data-target=workspace]').click()"><i class="fas fa-arrow-left"></i> Back to Workspace</button>
+      </section>
+    </main>
+
+  </div>
+</body>
+</html>
